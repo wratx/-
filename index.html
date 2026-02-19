@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Светофор Кликер</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1a1a1d;
+            background: radial-gradient(circle at center, #2c2c30 0%, #1a1a1d 100%);
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .assembly {
+            display: flex;
+            align-items: flex-start;
+            gap: 30px;
+        }
+
+        .traffic-light-frame {
+            background: #111;
+            padding: 30px;
+            border-radius: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            border: 4px solid #333;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .light {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            border: 4px solid #000;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.6);
+            
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .light:active {
+            transform: scale(0.95);
+        }
+
+        .count-number {
+            font-size: 3rem;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.3);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .texts {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            padding-top: 30px;
+        }
+
+        .label-text {
+            height: 120px;
+            display: flex;
+            align-items: center;
+            font-size: 1.2rem;
+            color: #aaa;
+            width: 200px;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* --- ЦВЕТА (ВЫКЛЮЧЕНО) --- */
+        .light.red { background-color: #4a1010; }
+        .light.yellow { background-color: #4a3a00; }
+        .light.green { background-color: #004a1a; }
+
+        /* --- ЦВЕТА (ВКЛЮЧЕНО) --- */
+        .light.red.active { 
+            background-color: #ff3b3b; 
+            box-shadow: 0 0 40px #ff3b3b, inset 0 0 20px rgba(255,255,255,0.4); 
+        }
+        .light.yellow.active { 
+            background-color: #ffcc00; 
+            box-shadow: 0 0 40px #ffcc00, inset 0 0 20px rgba(255,255,255,0.4); 
+        }
+        .light.green.active { 
+            background-color: #00e676; 
+            box-shadow: 0 0 40px #00e676, inset 0 0 20px rgba(255,255,255,0.4); 
+        }
+
+        .light.red.active .count-number { color: white; }
+        .light.yellow.active .count-number { color: #333; }
+        .light.green.active .count-number { color: white; }
+
+        /* Кнопки */
+        .buttons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        .btn-undo {
+            background: #555;
+            color: #fff;
+        }
+        .btn-undo:hover { background: #777; }
+        .btn-undo:disabled {
+            background: #333;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        .btn-reset {
+            background: #8b0000;
+            color: #fff;
+        }
+        .btn-reset:hover { background: #a50000; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>СВЕТОФОР</h1>
+
+        <div class="assembly">
+            <!-- Корпус светофора -->
+            <div class="traffic-light-frame">
+                <div class="light red" onclick="handleClick('red')">
+                    <span class="count-number" id="count-red">0</span>
+                </div>
+                <div class="light yellow" onclick="handleClick('yellow')">
+                    <span class="count-number" id="count-yellow">0</span>
+                </div>
+                <div class="light green" onclick="handleClick('green')">
+                    <span class="count-number" id="count-green">0</span>
+                </div>
+            </div>
+
+            <!-- Надписи -->
+            <div class="texts">
+                <div class="label-text">нужно доработать</div>
+                <div class="label-text">не совсем понял</div>
+                <div class="label-text">все понял</div>
+            </div>
+        </div>
+
+        <!-- Две кнопки -->
+        <div class="buttons">
+            <button class="btn btn-undo" id="btn-undo" onclick="undoLastClick()">Отменить последнее</button>
+            <button class="btn btn-reset" onclick="resetAll()">Сбросить всё</button>
+        </div>
+    </div>
+
+    <script>
+        const counts = { red: 0, yellow: 0, green: 0 };
+        let clickHistory = [];
+
+        function handleClick(color) {
+            counts[color]++;
+            clickHistory.push(color);
+            updateDisplay(color);
+            animateLight(color);
+            updateUndoButton();
+        }
+
+        function undoLastClick() {
+            if (clickHistory.length === 0) return;
+
+            const lastColor = clickHistory.pop();
+            
+            if (counts[lastColor] > 0) {
+                counts[lastColor]--;
+                updateDisplay(lastColor);
+                // Подсвечиваем светофор при отмене (как при нажатии)
+                animateLight(lastColor);
+            }
+
+            updateUndoButton();
+        }
+
+        function resetAll() {
+            counts.red = 0;
+            counts.yellow = 0;
+            counts.green = 0;
+            clickHistory = [];
+            
+            updateDisplay('red');
+            updateDisplay('yellow');
+            updateDisplay('green');
+            
+            updateUndoButton();
+        }
+
+        // Функция анимации (вынесена отдельно для переиспользования)
+        function animateLight(color) {
+            const lightElement = document.querySelector(`.light.${color}`);
+            lightElement.classList.add('active');
+            
+            setTimeout(() => {
+                lightElement.classList.remove('active');
+            }, 150);
+        }
+
+        function updateDisplay(color) {
+            document.getElementById(`count-${color}`).innerText = counts[color];
+        }
+
+        function updateUndoButton() {
+            const btn = document.getElementById('btn-undo');
+            if (clickHistory.length === 0) {
+                btn.disabled = true;
+                btn.innerText = "Отменить последнее";
+            } else {
+                btn.disabled = false;
+                btn.innerText = "Отменить последнее";
+            }
+        }
+    </script>
+
+</body>
+</html>
